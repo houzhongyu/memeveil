@@ -1,0 +1,14 @@
+{
+  "name": "memeveil",
+  "version": "1.0.0",
+  "description": "Verifiable Creator Cliff-Lock Proofs, Anti-Rug Dump Guard & Anonymous Holder Tier Voting for Four.meme on BNB Chain",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

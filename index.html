@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemeVeil — Verifiable Creator Cliff-Lock &amp; Anonymous Holder Proofs for Four.meme</title>
+  <meta name="description" content="Prove Four.meme creator stealth holdings are <=5% cliff-locked against rug-pulls without wallet doxxing, and run nullifier-protected anonymous holder tier polls on BNB Chain." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="7" stroke="#2DD4BF" stroke-width="2" />
+            <path d="M9 17C9 12.6 12.1 9.5 16 9.5C19.9 9.5 23 12.6 23 17V22H9V17Z" stroke="#2DD4BF" stroke-width="1.8" fill="rgba(45,212,191,0.12)" />
+            <circle cx="13.5" cy="16" r="1.4" fill="#FBBF24" />
+            <circle cx="18.5" cy="16" r="1.4" fill="#FBBF24" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>MemeVeil</h1>
+            <span class="track-pill">BNB Chain Privacy · Four.meme Track</span>
+          </div>
+          <p class="brand-sub">Verifiable stealth creator cliff-locks (anti-rug) &amp; nullifier-guarded anonymous holder polls for Four.meme</p>
+        </div>
+      </div>
+
+      <div class="topbar-meta">
+        <div id="runtimeBadge" class="runtime-badge runtime-sim">
+          <span class="dot"></span>
+          <span id="runtimeBadgeText">BROWSER VERIFIER ENGINE</span>
+        </div>
+        <button id="btnResetDemo" class="btn-ghost" type="button">Reset State</button>
+        <a class="btn-ghost" href="#codeSection">Solidity &amp; viem</a>
+      </div>
+    </header>
+
+    <section class="scenario-strip" aria-label="Four.meme Privacy Scenarios">
+      <span class="strip-label">Privacy Proofs</span>
+      <div id="scenarioButtons" class="scenario-buttons" role="tablist">
+        <button class="scenario-btn is-active" data-scenario="verify_creator_lock" role="tab" aria-selected="true">
+          <span class="sc-idx">01</span> Creator Cliff-Lock (4.2%)
+        </button>
+        <button class="scenario-btn" data-scenario="early_dump_blocked" role="tab" aria-selected="false">
+          <span class="sc-idx">02</span> Early Rug-Dump Guard (403)
+        </button>
+        <button class="scenario-btn" data-scenario="anon_holder_vote" role="tab" aria-selected="false">
+          <span class="sc-idx">03</span> Anonymous Holder Vote
+        </button>
+        <button class="scenario-btn" data-scenario="double_vote_replay" role="tab" aria-selected="false">
+          <span class="sc-idx">04</span> Double-Vote Replay (409)
+        </button>
+      </div>
+    </section>
+
+    <p id="scenarioDesc" class="scenario-desc"></p>
+
+    <section class="kpi-grid" aria-label="Four.meme Privacy Telemetry">
+      <article class="kpi-card kpi-mint">
+        <div class="kpi-head">
+          <span>Locked Creator Share</span>
+          <span class="kpi-tag">Cap &lt;= 5%</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong id="kpiLockPct" class="kpi-val">4.2%</strong>
+          <span class="kpi-unit">42M $VEIL4</span>
+        </div>
+        <div class="kpi-sub">30-day cliff · stealth wallet hidden</div>
+      </article>
+
+      <article class="kpi-card kpi-gold">
+        <div class="kpi-head">
+          <span>Unvested Rug Dumps</span>
+          <span class="kpi-tag">Cliff Guard</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong id="kpiDumped" class="kpi-val">0</strong>
+          <span class="kpi-unit">tokens leaked</span>
+        </div>
+        <div class="kpi-sub">Hard blocked before cliff timestamp</div>
+      </article>
+
+      <article class="kpi-card kpi-mint">
+        <div class="kpi-head">
+          <span>Anonymous Poll Tally</span>
+          <span id="kpiPollTag" class="kpi-tag">Poll #401</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong id="kpiYesWeight" class="kpi-val">0</strong>
+          <span class="kpi-unit">YES weight</span>
+        </div>
+        <div id="kpiPollSub" class="kpi-sub">0 wallets doxxed · Merkle verified</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>Consumed Nullifiers</span>
+          <span class="kpi-tag">1 Holder = 1 Vote</span>
+        </div>
+        <div class="kpi-value-row">
+          <strong id="kpiNullifiers" class="kpi-val">0</strong>
+          <span class="kpi-unit">used</span>
+        </div>
+        <div class="kpi-sub">Replay attempts rejected (HTTP 409)</div>
+      </article>
+    </section>
+
+    <div id="statusBanner" class="status-banner is-ok" role="status" aria-live="polite">
+      <span id="statusPill" class="status-pill">CREATOR LOCK VERIFIED</span>
+      <span id="statusMsg" class="status-msg">Evaluating Four.meme stealth lock commitment…</span>
+    </div>
+
+    <main class="workbench-grid">
+      <section class="panel flow-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Four.meme Stealth Lock &amp; Anonymous Holder Proof Pipeline</h2>
+            <p class="panel-sub">Proves &lt;=5% anti-rug lock solvency and weighted holder tier governance while hiding exact 0x stealth wallets</p>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="sw sw-mint"></i>Verified Proof</span>
+            <span class="legend-item"><i class="sw sw-gold"></i>Holder Tier</span>
+            <span class="legend-item"><i class="sw sw-red"></i>Rug / Replay Blocked</span>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="veilSvg" viewBox="0 0 1120 268" width="100%" height="auto" role="img" aria-label="MemeVeil creator lock and anonymous holder poll flow diagram"></svg>
+        </div>
+
+        <div class="vote-controls">
+          <div class="field-group">
+            <label for="selectHolder">Verified Holder Identity (Private Leaf)</label>
+            <select id="selectHolder" class="dark-input"></select>
+          </div>
+          <div class="field-group">
+            <label for="selectChoice">Poll #401 Proposal Choice</label>
+            <select id="selectChoice" class="dark-input">
+              <option value="1">YES — Burn 80% LP + 20% Marketing</option>
+              <option value="2">NO — Keep 100% Locked on Curve</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <button id="btnCastVote" class="btn-primary" type="button">Cast Anonymous Tier Vote</button>
+            <button id="btnVerifyLock" class="btn-secondary-lg" type="button">Verify Creator Lock Proof</button>
+            <button id="btnAttemptDump" class="btn-danger-outline" type="button">Simulate Early Rug Dump</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel receipt-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Cryptographic Proof Receipt</h2>
+            <p class="panel-sub">Live verifier output from <code>MemeVeilLockAndPoll</code></p>
+          </div>
+        </div>
+
+        <div class="receipt-meta-row">
+          <span id="httpBadge" class="http-pill http-200">HTTP 200 OK</span>
+          <span id="modeTag" class="state-tag">STEALTH WALLET HIDDEN</span>
+        </div>
+
+        <div class="checks-grid" id="checksGrid"></div>
+
+        <div class="receipt-wrap">
+          <div class="receipt-head">
+            <span>Verified Proof Payload</span>
+            <span id="doxTag" class="safe-tag">0 Wallets Doxxed</span>
+          </div>
+          <pre id="receiptPre" class="code-block receipt-pre"></pre>
+        </div>
+      </aside>
+    </main>
+
+    <section class="tables-grid" aria-label="Privacy Boundary Matrix and Anonymous Poll Log">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Privacy Boundary Matrix (Four.meme Rules)</h2>
+            <p class="panel-sub">Explicitly defines what stays private, who sees it, and how users verify</p>
+          </div>
+          <span class="pill-safe">Trustless Rules</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>What Stays Private</th>
+                <th>Who Sees</th>
+                <th>How Users Verify</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Anonymous Poll #401 Tally &amp; Nullifier Log</h2>
+            <p class="panel-sub">Weighted by verified Merkle holder tier — zero voter addresses exposed</p>
+          </div>
+          <span id="votesCountPill" class="count-pill">0 votes</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Holder Tier</th>
+                <th>Choice</th>
+                <th>Weight</th>
+                <th>Poll Nullifier</th>
+                <th>Wallet</th>
+              </tr>
+            </thead>
+            <tbody id="voteLogBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section id="codeSection" class="panel sdk-panel">
+      <div class="panel-head sdk-head">
+        <div>
+          <h2><code>MemeVeilLockAndPoll.sol</code> &amp; Four.meme <code>viem</code> Integration</h2>
+          <p class="panel-sub">Deploy stealth creator cliff-locks and nullifier-protected holder governance alongside any Four.meme token on BSC</p>
+        </div>
+        <div class="sdk-tools">
+          <div class="tab-group" role="tablist">
+            <button id="tabSolidity" class="tab-btn is-active" type="button" role="tab" aria-selected="true">MemeVeilLockAndPoll.sol</button>
+            <button id="tabSdk" class="tab-btn" type="button" role="tab" aria-selected="false">viem Integration</button>
+          </div>
+          <button id="btnCopyCode" class="btn-secondary" type="button">Copy Code</button>
+        </div>
+      </div>
+
+      <pre id="codeBlock" class="code-block sdk-pre"></pre>
+
+      <div class="cli-footer">
+        <span>Run local MemeVeil verifier server:</span>
+        <code>PORT=8559 node server.mjs</code>
+        <span class="cli-sep">·</span>
+        <span>Verify anti-rug &amp; anonymous poll suite:</span>
+        <code>node --test tests/memeveil.test.mjs</code>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
